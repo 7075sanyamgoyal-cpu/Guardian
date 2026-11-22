@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "../components/dashboard/Sidebar";
 import Topbar from "../components/dashboard/Topbar";
@@ -27,6 +27,7 @@ export default function AdminLayout() {
   const [notifications, setNotifications] = useState([]);
   const [relatedTicket, setRelatedTicket] = useState(null);
   const [relatedTicketLoading, setRelatedTicketLoading] = useState(false);
+  const notificationRequest = useRef(0);
   const [relatedTask, setRelatedTask] = useState(null);
   const [relatedTaskLoading, setRelatedTaskLoading] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -116,6 +117,7 @@ export default function AdminLayout() {
   };
 
   const handleViewNotification = async (notif, options = {}) => {
+  const request = ++notificationRequest.current;
   const relatedId = extractRelatedId(notif.message);
 
   console.log("Notification clicked:", notif);
@@ -126,6 +128,8 @@ export default function AdminLayout() {
   // Clear previous related data
   setRelatedTicket(null);
   setRelatedTask(null);
+  setRelatedTicketLoading(false);
+  setRelatedTaskLoading(false);
 
   // Open the modal immediately
   setDetailModal({
@@ -166,14 +170,14 @@ export default function AdminLayout() {
 
       console.log("Related support ticket:", ticket);
 
-      setRelatedTicket(ticket || null);
+      if (request === notificationRequest.current) setRelatedTicket(ticket || null);
     } catch (err) {
       console.error(
         "Failed to load related support ticket",
         err
       );
     } finally {
-      setRelatedTicketLoading(false);
+      if (request === notificationRequest.current) setRelatedTicketLoading(false);
     }
   }
 
@@ -197,14 +201,14 @@ export default function AdminLayout() {
 
       console.log("Related task:", task);
 
-      setRelatedTask(task || null);
+      if (request === notificationRequest.current) setRelatedTask(task || null);
     } catch (err) {
       console.error(
         "Failed to load related task",
         err
       );
     } finally {
-      setRelatedTaskLoading(false);
+      if (request === notificationRequest.current) setRelatedTaskLoading(false);
     }
   }
 };
@@ -358,6 +362,16 @@ export default function AdminLayout() {
       <div className="detail-message">
         {detailModal.notification.message}
       </div>
+
+      {relatedTaskLoading && <p>Loading task details...</p>}
+      {relatedTask && (
+        <section>
+          <h3>Task Details</h3>
+          <p><strong>Title:</strong> {relatedTask.title}</p>
+          {relatedTask.description && <p>{relatedTask.description}</p>}
+          {relatedTask.status && <p><strong>Status:</strong> {relatedTask.status}</p>}
+        </section>
+      )}
 
       {/* Loading related support ticket */}
       {relatedTicketLoading && (
